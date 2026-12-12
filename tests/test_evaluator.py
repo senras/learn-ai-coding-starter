@@ -74,6 +74,56 @@ hallucinate(x)✨"""
     assert run(source) == "2\n"
 
 
+def test_loadbearing_value_is_immutable_but_readable():
+    assert run("loadbearing x = 1 + 2✨\nhallucinate(x)✨") == "3\n"
+
+
+def test_loadbearing_can_be_declared_in_blocks_and_functions():
+    source = """clanker double(n) {
+    loadbearing factor = 2✨
+    ship n * factor✨
+}
+{
+    loadbearing local = 10✨
+    hallucinate(local)✨
+}
+hallucinate(double(5))✨"""
+    assert run(source) == "10\n10\n"
+
+
+def test_assignment_to_loadbearing_fails():
+    assert fails("loadbearing x = 1✨\nx = 2✨") == (
+        "SlopLang runtime error at line 2: cannot assign to loadbearing 'x'"
+    )
+
+
+def test_loadbearing_duplicate_declaration_fails():
+    assert fails("loadbearing x = 1✨\nloadbearing x = 2✨") == (
+        "SlopLang runtime error at line 2: 'x' is already declared in this scope"
+    )
+
+
+def test_slop_can_shadow_an_outer_loadbearing():
+    source = """loadbearing x = 1✨
+{
+    slop x = 2✨
+    x = 3✨
+    hallucinate(x)✨
+}
+hallucinate(x)✨"""
+    assert run(source) == "3\n1\n"
+
+
+def test_loadbearing_can_shadow_an_outer_slop():
+    source = """slop x = 1✨
+{
+    loadbearing x = 2✨
+    hallucinate(x)✨
+}
+hallucinate(x)✨"""
+    assert run(source) == "2\n1\n"
+
+
 def test_loop_body_is_a_fresh_scope_each_iteration():
     source = """slop i = 0✨
 ralph i < 3 {

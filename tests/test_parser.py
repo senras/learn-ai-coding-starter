@@ -6,6 +6,7 @@ from sloperator.parser import parse
 from sloperator.parser.ast import (
     Assign,
     Binary,
+    Block,
     Call,
     ExprStmt,
     FunctionDecl,
@@ -62,6 +63,31 @@ def test_assignment_is_not_an_expression():
 def test_slop_declaration():
     (declaration,) = parse_source("slop a = 1✨")
     assert isinstance(declaration, VarDecl) and declaration.mutable
+    assert not declaration.loadbearing
+
+
+def test_loadbearing_declaration():
+    (declaration,) = parse_source("loadbearing a = 1✨")
+    assert isinstance(declaration, VarDecl)
+    assert not declaration.mutable
+    assert declaration.loadbearing
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "{ loadbearing a = 1✨ }",
+        "clanker f() { loadbearing a = 1✨ }",
+    ],
+)
+def test_loadbearing_is_allowed_in_nested_scopes(source: str):
+    (outer,) = parse_source(source)
+    if isinstance(outer, FunctionDecl):
+        inner = outer.body.statements[0]
+    else:
+        assert isinstance(outer, Block)
+        inner = outer.statements[0]
+    assert isinstance(inner, VarDecl) and inner.loadbearing
 
 
 def test_control_flow_shapes():
@@ -86,6 +112,16 @@ def test_function_declaration():
         ("clanker f() { ship✨ }", 1, "expected an expression, found '✨'"),
         ("slop x = 1", 1, "expected ✨ after variable declaration, but reached end of file"),
         ("slop x✨", 1, "expected '=' after variable name, an initializer is required, found '✨'"),
+        (
+            "loadbearing x = 1",
+            1,
+            "expected ✨ after variable declaration, but reached end of file",
+        ),
+        (
+            "loadbearing x✨",
+            1,
+            "expected '=' after variable name, an initializer is required, found '✨'",
+        ),
         ("vibe ✅ { } nah hallucinate()✨", 1, "expected '{' after nah, found 'hallucinate'"),
         ("vibe ✅ hallucinate()✨", 1, "expected '{' after vibe condition, found 'hallucinate'"),
         ("f(1,)✨", 1, "expected an expression, found ')'"),
