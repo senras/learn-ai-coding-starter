@@ -36,6 +36,16 @@ def test_missing_file_and_usage():
     assert "could not read" in missing.stderr
 
 
+def test_division_by_zero_reports_a_runtime_error_without_a_traceback(tmp_path: Path):
+    program = tmp_path / "divide_by_zero.slop"
+    program.write_text("hallucinate(1 / 0)✨\n", encoding="utf-8")
+    completed = run_cli(str(program))
+    assert completed.returncode == 1
+    assert completed.stdout == ""
+    assert completed.stderr == "SlopLang runtime error at line 1: division by zero\n"
+    assert "Traceback" not in completed.stderr
+
+
 def test_check_accepts_a_valid_file_without_running_it():
     completed = run_cli("--check", str(ROOT / "examples/hello.slop"))
     assert completed.returncode == 0
