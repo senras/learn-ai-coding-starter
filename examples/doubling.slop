@@ -1,0 +1,6 @@
+— A clanker takes arguments and ships a value back.
+clanker double(n) {
+    ship n * 2✨
+}
+
+hallucinate(double(13))✨

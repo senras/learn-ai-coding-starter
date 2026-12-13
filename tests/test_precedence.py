@@ -1,5 +1,3 @@
-import pytest
-
 from sloperator.lexer import TokenType, tokenize
 from sloperator.parser import parse
 from sloperator.parser.ast import Binary, ExprStmt, Literal
