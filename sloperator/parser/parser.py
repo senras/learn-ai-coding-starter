@@ -46,13 +46,7 @@ class Parser:
     def function_decl(self) -> FunctionDecl:
         name = self.expect(TokenType.IDENTIFIER, "expected a clanker name after 'clanker'")
         self.expect(TokenType.LEFT_PAREN, "expected '(' after clanker name")
-        params: list[Token] = []
-        if not self.check(TokenType.RIGHT_PAREN):
-            params.append(self.expect(TokenType.IDENTIFIER, "expected a parameter name"))
-            while self.match(TokenType.COMMA):
-                params.append(
-                    self.expect(TokenType.IDENTIFIER, "expected a parameter name after ','")
-                )
+        params = self.parameters()
         self.expect(TokenType.RIGHT_PAREN, "expected ')' after parameters")
 
         seen: set[str] = set()
@@ -65,6 +59,16 @@ class Parser:
         body = self.block("expected '{' before clanker body")
         self.function_depth -= 1
         return FunctionDecl(name, tuple(params), body)
+
+    def parameters(self) -> list[Token]:
+        params: list[Token] = []
+        if not self.check(TokenType.RIGHT_PAREN):
+            params.append(self.expect(TokenType.IDENTIFIER, "expected a parameter name"))
+            while self.match(TokenType.COMMA):
+                params.append(
+                    self.expect(TokenType.IDENTIFIER, "expected a parameter name after ','")
+                )
+        return params
 
     def declaration(self) -> Stmt:
         if self.match(TokenType.SLOP):
@@ -182,9 +186,6 @@ class Parser:
 
     def factor(self) -> Expr:
         expr = self.unary()
-        return self.factor_tail(expr)
-
-    def factor_tail(self, expr: Expr) -> Expr:
         while self.match(TokenType.STAR, TokenType.SLASH):
             expr = Binary(expr, self.previous(), self.unary())
         return expr
@@ -198,14 +199,18 @@ class Parser:
         expr = self.primary()
         while self.match(TokenType.LEFT_PAREN):
             paren = self.previous()
-            arguments: list[Expr] = []
-            if not self.check(TokenType.RIGHT_PAREN):
-                arguments.append(self.expression())
-                while self.match(TokenType.COMMA):
-                    arguments.append(self.expression())
+            arguments = self.arguments()
             self.expect(TokenType.RIGHT_PAREN, "expected ')' after arguments")
             expr = Call(expr, paren, tuple(arguments))
         return expr
+
+    def arguments(self) -> list[Expr]:
+        arguments: list[Expr] = []
+        if not self.check(TokenType.RIGHT_PAREN):
+            arguments.append(self.expression())
+            while self.match(TokenType.COMMA):
+                arguments.append(self.expression())
+        return arguments
 
     def primary(self) -> Expr:
         token = self.advance()
