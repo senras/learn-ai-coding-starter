@@ -28,6 +28,10 @@ uv run ruff check          # linting
 uv run ty check            # type checking
 ```
 
+## Formatting
+
+After any code changes, run `uv run ruff format` to format the code.
+
 ## Regression tests
 
 Add a regression test whenever you fix a bug or change behavior: reproduce the original problem in `tests/` (end-to-end via `run_source` in `sloperator/runner.py` where practical) and assert the exact expected output or error message. Update `tests/test_errors.py` when changing diagnostics, and make sure any new `examples/*.slop` passes `tests/test_examples.py`.
